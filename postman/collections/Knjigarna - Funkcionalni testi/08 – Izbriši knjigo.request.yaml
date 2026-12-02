@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/knjige/{{knjigaId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 204 No Content\", function () {\r
+
+      \    pm.response.to.have.status(204);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Odgovor nima telesa\", function () {\r
+
+      \    pm.expect(pm.response.text()).to.eql(\"\");\r
+
+      });"
+    language: text/javascript
+order: 9000

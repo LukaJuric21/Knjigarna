@@ -1,0 +1,81 @@
+$kind: http-request
+url: "{{baseUrl}}/api/knjige"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"naslov\": \"  Testna romanca  \",\r
+
+    \    \"avtor\": \"  Testni avtor  \",\r
+
+    \    \"opis\": \"Knjiga za funkcionalno testiranje.\",\r
+
+    \    \"cena\": 12.99,\r
+
+    \    \"zanrIds\": [{{zanrId}}]\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 201 Created\", function () {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Knjiga ima veljaven ID\", function () {\r
+
+      \    const knjiga = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(Number.isInteger(knjiga.id)).to.eql(true);\r
+
+      \    pm.expect(knjiga.id).to.be.above(0);\r
+
+      \r
+
+      \    pm.collectionVariables.set(\"knjigaId\", knjiga.id);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Naslov in avtor sta brez odvečnih presledkov\", function () {\r
+
+      \    const knjiga = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(knjiga.naslov).to.eql(\"Testna romanca\");\r
+
+      \    pm.expect(knjiga.avtor).to.eql(\"Testni avtor\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Cena je pravilna\", function () {\r
+
+      \    pm.expect(pm.response.json().cena).to.eql(12.99);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Knjiga je povezana z izbranim žanrom\", function () {\r
+
+      \    const knjiga = pm.response.json();\r
+
+      \    const zanrId = Number(pm.collectionVariables.get(\"zanrId\"));\r
+
+      \r
+
+      \    pm.expect(knjiga.zanrIds).to.eql([zanrId]);\r
+
+      });"
+    language: text/javascript
+order: 4000

@@ -100,6 +100,76 @@ public class KnjigeController : ControllerBase
             ZanrIds = zanri.Select(z => z.Id)
         });
     }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> PosodobiKnjigo(
+    int id,
+    [FromBody] DodajKnjigoZahteva zahteva)
+    {
+        var knjiga = await _context.Knjige
+            .Include(k => k.Zanri)
+            .FirstOrDefaultAsync(k => k.Id == id);
+
+        if (knjiga == null)
+        {
+            return NotFound("Knjiga ne obstaja.");
+        }
+
+        if (string.IsNullOrWhiteSpace(zahteva.Naslov) ||
+            string.IsNullOrWhiteSpace(zahteva.Avtor))
+        {
+            return BadRequest("Naslov in avtor sta obvezna.");
+        }
+
+        if (zahteva.Cena < 0)
+        {
+            return BadRequest("Cena ne sme biti negativna.");
+        }
+
+        if (zahteva.ZanrIds == null || zahteva.ZanrIds.Count == 0)
+        {
+            return BadRequest("Izberi vsaj en žanr.");
+        }
+
+        var zanrIds = zahteva.ZanrIds.Distinct().ToList();
+
+        var zanri = await _context.Zanri
+            .Where(z => zanrIds.Contains(z.Id))
+            .ToListAsync();
+
+        if (zanri.Count != zanrIds.Count)
+        {
+            return BadRequest("Eden ali več izbranih žanrov ne obstaja.");
+        }
+
+        knjiga.Naslov = zahteva.Naslov.Trim();
+        knjiga.Avtor = zahteva.Avtor.Trim();
+        knjiga.Opis = zahteva.Opis;
+        knjiga.Cena = zahteva.Cena;
+
+        knjiga.Zanri.Clear();
+        knjiga.Zanri.AddRange(zanri);
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> IzbrisiKnjigo(int id)
+    {
+        var knjiga = await _context.Knjige.FindAsync(id);
+
+        if (knjiga == null)
+        {
+            return NotFound("Knjiga ne obstaja.");
+        }
+
+        _context.Knjige.Remove(knjiga);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
 
 public class DodajKnjigoZahteva

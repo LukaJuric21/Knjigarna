@@ -1,0 +1,35 @@
+$kind: http-request
+url: "{{baseUrl}}/api/knjige/{{knjigaId}}"
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"naslov\": \"Prevzetnost in pristranost\",\r
+
+    \    \"avtor\": \"Jane Austen\",\r
+
+    \    \"opis\": \"Ljubezenska zgodba Elizabeth Bennet in gospoda Darcyja, ki morata premagati ponos in predsodke.\",\r
+
+    \    \"cena\": 14.99,\r
+
+    \    \"zanrIds\": [{{zanrId}}]\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 204 No Content\", function () {\r
+
+      \    pm.response.to.have.status(204);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Odgovor nima telesa\", function () {\r
+
+      \    pm.expect(pm.response.text()).to.eql(\"\");\r
+
+      });"
+    language: text/javascript
+order: 5000

@@ -1,0 +1,64 @@
+$kind: http-request
+url: "{{baseUrl}}/api/knjige?naslov=Prevzetnost"
+method: GET
+queryParams:
+  naslov: Prevzetnost
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200 OK\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Odgovor je seznam\", function () {\r
+
+      \    pm.expect(pm.response.json()).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Posodobljena knjiga ima pravilne podatke\", function () {\r
+
+      \    const knjige = pm.response.json();\r
+
+      \    const knjigaId = Number(pm.collectionVariables.get(\"knjigaId\"));\r
+
+      \    const zanrId = Number(pm.collectionVariables.get(\"zanrId\"));\r
+
+      \r
+
+      \    const knjiga = knjige.find(k => k.id === knjigaId);\r
+
+      \r
+
+      \    pm.expect(knjiga, \"Posodobljena knjiga mora biti v rezultatih\")\r
+
+      \        .to.exist;\r
+
+      \r
+
+      \    pm.expect(knjiga.naslov).to.eql(\"Prevzetnost in pristranost\");\r
+
+      \    pm.expect(knjiga.avtor).to.eql(\"Jane Austen\");\r
+
+      \    pm.expect(knjiga.opis).to.eql(\r
+
+      \        \"Ljubezenska zgodba Elizabeth Bennet in gospoda Darcyja, ki morata premagati ponos in predsodke.\"\r
+
+      \    );\r
+
+      \    pm.expect(knjiga.cena).to.eql(14.99);\r
+
+      \r
+
+      \    pm.expect(knjiga.zanri).to.be.an(\"array\");\r
+
+      \    pm.expect(knjiga.zanri.map(z => z.id)).to.eql([zanrId]);\r
+
+      });"
+    language: text/javascript
+order: 6000

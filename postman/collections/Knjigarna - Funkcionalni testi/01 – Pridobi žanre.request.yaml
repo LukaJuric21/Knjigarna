@@ -1,0 +1,38 @@
+$kind: http-request
+url: "{{baseUrl}}/api/zanri"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 200 OK\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Odgovor je seznam\", function () {\r
+
+      \    pm.expect(pm.response.json()).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Vsak žanr ima ID in naziv\", function () {\r
+
+      \    const zanri = pm.response.json();\r
+
+      \r
+
+      \    zanri.forEach(function (zanr) {\r
+
+      \        pm.expect(zanr.id).to.be.a(\"number\");\r
+
+      \        pm.expect(zanr.naziv).to.be.a(\"string\");\r
+
+      \    });\r
+
+      });"
+    language: text/javascript
+order: 2000
