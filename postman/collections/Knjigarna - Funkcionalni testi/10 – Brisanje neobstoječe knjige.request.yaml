@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/knjige/{{knjigaId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 404 Not Found\", function () {\r
+
+      \    pm.response.to.have.status(404);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"API pojasni, da knjiga ne obstaja\", function () {\r
+
+      \    pm.expect(pm.response.text()).to.eql(\"Knjiga ne obstaja.\");\r
+
+      });"
+    language: text/javascript
+order: 11000

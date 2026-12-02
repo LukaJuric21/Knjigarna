@@ -1,0 +1,429 @@
+{
+  "info": {
+    "name": "Knjigarna - Funkcionalni testi",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7028",
+      "type": "string"
+    },
+    {
+      "key": "zanrId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "knjigaId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 – Pridobi žanre",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/zanri"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Odgovor je seznam\", function () {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Vsak žanr ima ID in naziv\", function () {",
+              "    const zanri = pm.response.json();",
+              "",
+              "    zanri.forEach(function (zanr) {",
+              "        pm.expect(zanr.id).to.be.a(\"number\");",
+              "        pm.expect(zanr.naziv).to.be.a(\"string\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "02 – Dodaj žanr",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/zanri",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"naziv\": \"  Romantika \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Žanr ima veljaven ID\", function () {",
+              "    const zanr = pm.response.json();",
+              "",
+              "    pm.expect(zanr.id).to.be.a(\"number\");",
+              "    pm.expect(Number.isInteger(zanr.id)).to.eql(true);",
+              "    pm.expect(zanr.id).to.be.above(0);",
+              "",
+              "    pm.collectionVariables.set(\"zanrId\", zanr.id);",
+              "});",
+              "",
+              "pm.test(\"Naziv je pravilen in brez odvečnih presledkov\", function () {",
+              "    const zanr = pm.response.json();",
+              "",
+              "    pm.expect(zanr.naziv).to.eql(\"Romantika\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "03 – Dodaj knjigo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knjige",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"naslov\": \"  Testna romanca  \",\n    \"avtor\": \"  Testni avtor  \",\n    \"opis\": \"Knjiga za funkcionalno testiranje.\",\n    \"cena\": 12.99,\n    \"zanrIds\": [{{zanrId}}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Knjiga ima veljaven ID\", function () {",
+              "    const knjiga = pm.response.json();",
+              "",
+              "    pm.expect(Number.isInteger(knjiga.id)).to.eql(true);",
+              "    pm.expect(knjiga.id).to.be.above(0);",
+              "",
+              "    pm.collectionVariables.set(\"knjigaId\", knjiga.id);",
+              "});",
+              "",
+              "pm.test(\"Naslov in avtor sta brez odvečnih presledkov\", function () {",
+              "    const knjiga = pm.response.json();",
+              "",
+              "    pm.expect(knjiga.naslov).to.eql(\"Testna romanca\");",
+              "    pm.expect(knjiga.avtor).to.eql(\"Testni avtor\");",
+              "});",
+              "",
+              "pm.test(\"Cena je pravilna\", function () {",
+              "    pm.expect(pm.response.json().cena).to.eql(12.99);",
+              "});",
+              "",
+              "pm.test(\"Knjiga je povezana z izbranim žanrom\", function () {",
+              "    const knjiga = pm.response.json();",
+              "    const zanrId = Number(pm.collectionVariables.get(\"zanrId\"));",
+              "",
+              "    pm.expect(knjiga.zanrIds).to.eql([zanrId]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 - Posodobi knjigo",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knjige/{{knjigaId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"naslov\": \"Prevzetnost in pristranost\",\n    \"avtor\": \"Jane Austen\",\n    \"opis\": \"Ljubezenska zgodba Elizabeth Bennet in gospoda Darcyja, ki morata premagati ponos in predsodke.\",\n    \"cena\": 14.99,\n    \"zanrIds\": [{{zanrId}}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 204 No Content\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test(\"Odgovor nima telesa\", function () {",
+              "    pm.expect(pm.response.text()).to.eql(\"\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "05 – Preveri posodobljeno knjigo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/knjige?naslov=Prevzetnost"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Odgovor je seznam\", function () {",
+              "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Posodobljena knjiga ima pravilne podatke\", function () {",
+              "    const knjige = pm.response.json();",
+              "    const knjigaId = Number(pm.collectionVariables.get(\"knjigaId\"));",
+              "    const zanrId = Number(pm.collectionVariables.get(\"zanrId\"));",
+              "",
+              "    const knjiga = knjige.find(k => k.id === knjigaId);",
+              "",
+              "    pm.expect(knjiga, \"Posodobljena knjiga mora biti v rezultatih\")",
+              "        .to.exist;",
+              "",
+              "    pm.expect(knjiga.naslov).to.eql(\"Prevzetnost in pristranost\");",
+              "    pm.expect(knjiga.avtor).to.eql(\"Jane Austen\");",
+              "    pm.expect(knjiga.opis).to.eql(",
+              "        \"Ljubezenska zgodba Elizabeth Bennet in gospoda Darcyja, ki morata premagati ponos in predsodke.\"",
+              "    );",
+              "    pm.expect(knjiga.cena).to.eql(14.99);",
+              "",
+              "    pm.expect(knjiga.zanri).to.be.an(\"array\");",
+              "    pm.expect(knjiga.zanri.map(z => z.id)).to.eql([zanrId]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "06 – Zavrni negativno ceno",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knjige",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"naslov\": \"Prevzetnost in pristranost\",\n    \"avtor\": \"Jane Austen\",\n    \"opis\": \"Preverjanje zavrnitve negativne cene.\",\n    \"cena\": -5,\n    \"zanrIds\": [{{zanrId}}]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"API pojasni napako pri ceni\", function () {",
+              "    pm.expect(pm.response.text())",
+              "        .to.eql(\"Cena ne sme biti negativna.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "07 – Zavrni prazen naziv žanra",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/zanri",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"naziv\": \" \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 400 Bad Request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"API zahteva naziv žanra\", function () {",
+              "    pm.expect(pm.response.text())",
+              "        .to.eql(\"Naziv žanra je obvezen.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "08 – Izbriši knjigo",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/knjige/{{knjigaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 204 No Content\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test(\"Odgovor nima telesa\", function () {",
+              "    pm.expect(pm.response.text()).to.eql(\"\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "09 – Preveri izbris knjige",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/knjige"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 200 OK\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Izbrisane knjige ni več v seznamu\", function () {",
+              "    const knjige = pm.response.json();",
+              "    const knjigaId = Number(pm.collectionVariables.get(\"knjigaId\"));",
+              "",
+              "    pm.expect(knjige).to.be.an(\"array\");",
+              "    pm.expect(knjigaId).to.be.above(0);",
+              "",
+              "    const obstaja = knjige.some(k => k.id === knjigaId);",
+              "    pm.expect(obstaja).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "10 – Brisanje neobstoječe knjige",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/knjige/{{knjigaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status je 404 Not Found\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"API pojasni, da knjiga ne obstaja\", function () {",
+              "    pm.expect(pm.response.text()).to.eql(\"Knjiga ne obstaja.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+$kind: http-request
+url: "{{baseUrl}}/api/zanri"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"naziv\": \"  Romantika \"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status je 201 Created\", function () {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Žanr ima veljaven ID\", function () {\r
+
+      \    const zanr = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(zanr.id).to.be.a(\"number\");\r
+
+      \    pm.expect(Number.isInteger(zanr.id)).to.eql(true);\r
+
+      \    pm.expect(zanr.id).to.be.above(0);\r
+
+      \r
+
+      \    pm.collectionVariables.set(\"zanrId\", zanr.id);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Naziv je pravilen in brez odvečnih presledkov\", function () {\r
+
+      \    const zanr = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(zanr.naziv).to.eql(\"Romantika\");\r
+
+      });"
+    language: text/javascript
+order: 3000
