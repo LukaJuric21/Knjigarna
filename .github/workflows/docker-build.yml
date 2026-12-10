@@ -93,3 +93,5 @@ jobs:
         uses: dorny/test-reporter@v2
         with:
           name: Postman functional tests
+          path: NewmanResults/*.xml
+          reporter: java-junit
