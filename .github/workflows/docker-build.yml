@@ -1,5 +1,6 @@
 name: Test, Functional Test, Build and Deploy
 
+
 on:
   push:
     branches: [main, master]
@@ -7,6 +8,7 @@ on:
 
 permissions:
   contents: read
+
 
 concurrency:
   group: knjigarna-release
@@ -18,22 +20,29 @@ env:
   POSTMAN_COLLECTION: tests/postman/Knjigarna.postman_collection.json
 
 jobs:
+
   test:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Prenesi kodo
+        uses: actions/checkout@v4
+
+      - name: Pripravi .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Run MSTest and collect coverage
-        run: >-
+
+      - name: Zaženi MSTest in izmeri pokritost
+        run: >
           dotnet test Knjigarna.Tests/Knjigarna.Tests.csproj
           --configuration Release
           --collect "XPlat Code Coverage"
           --settings Knjigarna.Tests/coverage.runsettings
           --logger "trx;LogFileName=tests.trx"
           --results-directory TestResults
-      - name: Upload test results
+
+      - name: Shrani rezultate enotskih testov
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -44,54 +53,121 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     permissions:
       contents: read
       checks: write
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Build candidate image without publishing
-        run: docker build -t knjigarna:ci -f Test/Dockerfile .
-      - name: Start isolated API container
-        run: >-
+      - name: Prenesi kodo
+        uses: actions/checkout@v4
+
+      - name: Zgradi Docker sliko za testiranje
+        run: docker build -t knjigarna:test -f Test/Dockerfile .
+
+      - name: Zaženi API s testno bazo
+        run: >
           docker run -d --name knjigarna-api
           -p 127.0.0.1:8085:8080
           -e ASPNETCORE_ENVIRONMENT=FunctionalTesting
           -e ASPNETCORE_HTTP_PORTS=8080
-          -e 'ConnectionStrings__Knjigarna=Data Source=/tmp/knjigarna-ci.db'
-          knjigarna:ci
-      - name: Wait for API and database
-        shell: bash
+          -e "ConnectionStrings__Knjigarna=Data Source=/tmp/knjigarna-ci.db"
+          knjigarna:test
+
+      - name: Počakaj na API in bazo
         run: |
           for i in $(seq 1 30); do
             status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 2 http://localhost:8085/api/zanri || true)
+
             if [ "$status" = "200" ]; then
-              echo "API and database are ready"
+              echo "API je pripravljen."
               exit 0
             fi
+
             sleep 2
           done
+
+          echo "API se ni pravočasno pripravil."
           docker logs knjigarna-api
           exit 1
-      - uses: actions/setup-node@v4
+
+      - name: Pripravi Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Newman
+
+      - name: Namesti Newman
         run: npm install -g newman@6 newman-reporter-htmlextra@1
-      - name: Run functional tests
-        shell: bash
+
+      - name: Zaženi funkcionalne teste
         run: |
-          test -f "$POSTMAN_COLLECTION"
           mkdir -p NewmanResults
+
           newman run "$POSTMAN_COLLECTION" \
             --env-var "baseUrl=http://localhost:8085" \
             --timeout-request 10000 \
             --reporters cli,junit,htmlextra \
             --reporter-junit-export NewmanResults/newman-results.xml \
             --reporter-htmlextra-export NewmanResults/newman-report.html
-      - name: Functional test report
+
+      - name: Prikaži poročilo funkcionalnih testov
         if: always() && hashFiles('NewmanResults/*.xml') != ''
         uses: dorny/test-reporter@v2
         with:
           name: Postman functional tests
           path: NewmanResults/*.xml
           reporter: java-junit
+
+      - name: Shrani rezultate funkcionalnih testov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-test-results
+          path: NewmanResults/
+
+      - name: Izpiši dnevnik API-ja ob napaki
+        if: failure()
+        run: docker logs knjigarna-api || true
+
+      - name: Odstrani testni vsebnik
+        if: always()
+        run: docker rm -f knjigarna-api || true
+
+  build:
+    needs: functional-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Prenesi kodo
+        uses: actions/checkout@v4
+
+      - name: Pripravi Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Prijavi se v Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Zgradi in objavi Docker sliko
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Test/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Namesti aplikacijo v Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          images: index.docker.io/${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
