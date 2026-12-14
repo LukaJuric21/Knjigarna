@@ -1,9 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Test.Models;
 
 namespace Test.Data;
 
-public class KnjigarnaContext : DbContext
+public class KnjigarnaContext : IdentityDbContext<IdentityUser>
 {
     public KnjigarnaContext(
         DbContextOptions<KnjigarnaContext> options) : base(options)
