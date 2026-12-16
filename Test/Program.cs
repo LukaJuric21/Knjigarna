@@ -10,7 +10,7 @@ builder.Services.AddDbContext<KnjigarnaContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Knjigarna")
         ?? "Data Source=knjigarna.db"));
 
-// Registracija in prijava uporabnikov
+// Registracija in prijava uporabnikov + vloge
 builder.Services.AddIdentityApiEndpoints<IdentityUser>(options =>
 {
     options.User.RequireUniqueEmail = true;
@@ -28,12 +28,49 @@ builder.Services.AddScoped<KnjigaService>();
 
 var app = builder.Build();
 
-// Podatkovna baza za funkcionalne teste
-if (app.Environment.IsEnvironment("FunctionalTesting"))
+// Inicializacija baze, vlog in privzetega admin uporabnika
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<KnjigarnaContext>();
+    var services = scope.ServiceProvider;
+    var db = services.GetRequiredService<KnjigarnaContext>();
     await db.Database.MigrateAsync();
+
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = services.GetRequiredService<UserManager<IdentityUser>>();
+
+    string[] vloge = ["Admin", "Uporabnik"];
+    foreach (var vloga in vloge)
+    {
+        if (!await roleManager.RoleExistsAsync(vloga))
+        {
+            await roleManager.CreateAsync(new IdentityRole(vloga));
+        }
+    }
+
+    var adminEmail = builder.Configuration["SeedAdmin:Email"] ?? "admin@knjigarna.si";
+    var adminUsername = builder.Configuration["SeedAdmin:Username"] ?? "admin";
+    var adminPassword = builder.Configuration["SeedAdmin:Password"] ?? "Admin123!";
+
+    var adminUser = await userManager.FindByEmailAsync(adminEmail);
+    if (adminUser == null)
+    {
+        adminUser = new IdentityUser
+        {
+            UserName = adminUsername,
+            Email = adminEmail,
+            EmailConfirmed = true
+        };
+
+        var ustvarjen = await userManager.CreateAsync(adminUser, adminPassword);
+        if (ustvarjen.Succeeded)
+        {
+            await userManager.AddToRoleAsync(adminUser, "Admin");
+        }
+    }
+    else if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+    {
+        await userManager.AddToRoleAsync(adminUser, "Admin");
+    }
 }
 
 if (app.Environment.IsDevelopment())
@@ -49,7 +86,6 @@ if (!app.Environment.IsEnvironment("FunctionalTesting"))
 // Preverjanje identitete in pravic uporabnika
 app.UseAuthentication();
 app.UseAuthorization();
-
 
 app.MapControllers();
 app.Run();

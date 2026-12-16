@@ -11,51 +11,53 @@ namespace Test.Controllers
     {
         private readonly UserManager<IdentityUser> _userManager;
         private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
 
         public AuthController(
             UserManager<IdentityUser> userManager,
-            SignInManager<IdentityUser> signInManager)
+            SignInManager<IdentityUser> signInManager,
+            RoleManager<IdentityRole> roleManager)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _roleManager = roleManager;
         }
 
-        // Registracija uporabnika
+        // Registracija navadnega uporabnika
         [HttpPost("register")]
         public async Task<IActionResult> Registriraj(Registracija podatki)
         {
-            // Preverimo, ali email že obstaja
-            var obstojeciEmail = await _userManager
-                .FindByEmailAsync(podatki.Email);
-
+            var obstojeciEmail = await _userManager.FindByEmailAsync(podatki.Email);
             if (obstojeciEmail != null)
             {
                 return BadRequest("Email je že v uporabi.");
             }
 
-            // Preverimo, ali uporabniško ime že obstaja
-            var obstojeciUporabnik = await _userManager
-                .FindByNameAsync(podatki.Username);
-
+            var obstojeciUporabnik = await _userManager.FindByNameAsync(podatki.Username);
             if (obstojeciUporabnik != null)
             {
                 return BadRequest("Uporabniško ime je že v uporabi.");
             }
 
-            // Ustvarimo novega uporabnika
             var uporabnik = new IdentityUser
             {
                 UserName = podatki.Username,
                 Email = podatki.Email
             };
 
-            var rezultat = await _userManager
-                .CreateAsync(uporabnik, podatki.Password);
-
+            var rezultat = await _userManager.CreateAsync(uporabnik, podatki.Password);
             if (!rezultat.Succeeded)
             {
                 return BadRequest(rezultat.Errors);
             }
+
+            const string privzetaVloga = "Uporabnik";
+            if (!await _roleManager.RoleExistsAsync(privzetaVloga))
+            {
+                await _roleManager.CreateAsync(new IdentityRole(privzetaVloga));
+            }
+
+            await _userManager.AddToRoleAsync(uporabnik, privzetaVloga);
 
             return Ok("Registracija je uspešna.");
         }
@@ -64,16 +66,13 @@ namespace Test.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Prijavi(Prijava podatki)
         {
-            var uporabnik = await _userManager
-                .FindByEmailAsync(podatki.Email);
-
+            var uporabnik = await _userManager.FindByEmailAsync(podatki.Email);
             if (uporabnik == null)
             {
                 return Unauthorized("Napačen email ali geslo.");
             }
 
-            _signInManager.AuthenticationScheme =
-                IdentityConstants.BearerScheme;
+            _signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
 
             var rezultat = await _signInManager.PasswordSignInAsync(
                 uporabnik,
@@ -87,7 +86,16 @@ namespace Test.Controllers
                 return Unauthorized("Napačen email ali geslo.");
             }
 
-            return new EmptyResult();
+            var vloge = await _userManager.GetRolesAsync(uporabnik);
+
+            return Ok(new
+            {
+                Sporocilo = "Prijava je uspešna.",
+                uporabnik.Id,
+                uporabnik.UserName,
+                uporabnik.Email,
+                Vloge = vloge
+            });
         }
 
         // Pridobivanje podatkov prijavljenega uporabnika
@@ -96,17 +104,19 @@ namespace Test.Controllers
         public async Task<IActionResult> MojProfil()
         {
             var uporabnik = await _userManager.GetUserAsync(User);
-
             if (uporabnik == null)
             {
                 return Unauthorized();
             }
 
+            var vloge = await _userManager.GetRolesAsync(uporabnik);
+
             return Ok(new
             {
                 uporabnik.Id,
                 uporabnik.UserName,
-                uporabnik.Email
+                uporabnik.Email,
+                Vloge = vloge
             });
         }
     }

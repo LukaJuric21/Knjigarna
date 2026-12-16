@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Test.Data;
 using Test.Models;
@@ -48,6 +49,7 @@ public class KnjigeController : ControllerBase
         }));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> DodajKnjigo(
         [FromBody] DodajKnjigoZahteva zahteva)
@@ -101,10 +103,11 @@ public class KnjigeController : ControllerBase
         });
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> PosodobiKnjigo(
-    int id,
-    [FromBody] DodajKnjigoZahteva zahteva)
+        int id,
+        [FromBody] DodajKnjigoZahteva zahteva)
     {
         var knjiga = await _context.Knjige
             .Include(k => k.Zanri)
@@ -155,6 +158,7 @@ public class KnjigeController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> IzbrisiKnjigo(int id)
     {
