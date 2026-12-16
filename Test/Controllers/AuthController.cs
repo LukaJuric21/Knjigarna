@@ -86,16 +86,7 @@ namespace Test.Controllers
                 return Unauthorized("Napačen email ali geslo.");
             }
 
-            var vloge = await _userManager.GetRolesAsync(uporabnik);
-
-            return Ok(new
-            {
-                Sporocilo = "Prijava je uspešna.",
-                uporabnik.Id,
-                uporabnik.UserName,
-                uporabnik.Email,
-                Vloge = vloge
-            });
+            return new EmptyResult();
         }
 
         // Pridobivanje podatkov prijavljenega uporabnika
