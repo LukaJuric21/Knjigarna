@@ -79,4 +79,25 @@ public class PriljubljeneController : ControllerBase
 
         return StatusCode(201, new { KnjigaId = knjigaId });
     }
+
+    [HttpDelete("{knjigaId:int}")]
+    public async Task<IActionResult> Odstrani(int knjigaId)
+    {
+        var uporabnikId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (uporabnikId == null)
+        {
+            return Unauthorized();
+        }
+
+        var zapis = await _context.PriljubljeneKnjige.FindAsync(uporabnikId, knjigaId);
+        if (zapis == null)
+        {
+            return NotFound("Knjiga ni na seznamu.");
+        }
+
+        _context.PriljubljeneKnjige.Remove(zapis);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
