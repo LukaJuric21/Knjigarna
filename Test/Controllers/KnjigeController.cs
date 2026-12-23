@@ -50,7 +50,46 @@ public class KnjigeController : ControllerBase
         var rezultat = _service.IsciPoNaslovu(knjige, naslov);
         rezultat = _service.RazvrstiKnjige(rezultat, polje, smer == "desc");
 
-        return Ok(rezultat.Select(k => new
+        return Ok(PrikaziKnjige(rezultat));
+    }
+
+    [HttpGet("{id:int}/podobne")]
+    public async Task<IActionResult> PridobiPodobneKnjige(int id,
+        [FromQuery] int stevilo = 10)
+    {
+        if (stevilo < 1 || stevilo > 100)
+        {
+            return BadRequest("Število knjig mora biti med 1 in 100.");
+        }
+
+        var knjiga = await _context.Knjige
+            .AsNoTracking()
+            .Include(k => k.Zanri)
+            .FirstOrDefaultAsync(k => k.Id == id);
+
+        if (knjiga == null)
+        {
+            return NotFound("Knjiga ne obstaja.");
+        }
+
+        var zanrIds = knjiga.Zanri.Select(z => z.Id).ToList();
+
+        var podobne = await _context.Knjige
+            .AsNoTracking()
+            .Include(k => k.Zanri)
+            .Where(k => k.Id != id && k.Zanri.Any(z => zanrIds.Contains(z.Id)))
+            .OrderByDescending(k => k.Zanri.Count(z => zanrIds.Contains(z.Id)))
+            .ThenByDescending(k => k.DatumDodajanja)
+            .ThenByDescending(k => k.Id)
+            .Take(stevilo)
+            .ToListAsync();
+
+        return Ok(PrikaziKnjige(podobne));
+    }
+
+    private static IEnumerable<object> PrikaziKnjige(IEnumerable<Knjiga> knjige)
+    {
+        return knjige.Select(k => new
         {
             k.Id,
             k.Naslov,
@@ -63,7 +102,7 @@ public class KnjigeController : ControllerBase
                 z.Id,
                 z.Naziv
             })
-        }));
+        });
     }
 
     [Authorize(Roles = "Admin")]
