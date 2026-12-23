@@ -298,6 +298,24 @@ namespace Test.Migrations
                     b.ToTable("Zelje");
                 });
 
+            modelBuilder.Entity("Test.Models.PostavkaVozicka", b =>
+                {
+                    b.Property<string>("UporabnikId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("KnjigaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kolicina")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UporabnikId", "KnjigaId");
+
+                    b.HasIndex("KnjigaId");
+
+                    b.ToTable("PostavkeVozicka");
+                });
+
             modelBuilder.Entity("KnjigaZanr", b =>
                 {
                     b.HasOne("Test.Models.Knjiga", null)
@@ -380,6 +398,22 @@ namespace Test.Migrations
                     b.Navigation("Knjiga");
                 });
             modelBuilder.Entity("Test.Models.Zelja", b =>
+                {
+                    b.HasOne("Test.Models.Knjiga", "Knjiga")
+                        .WithMany()
+                        .HasForeignKey("KnjigaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Knjiga");
+                });
+            modelBuilder.Entity("Test.Models.PostavkaVozicka", b =>
                 {
                     b.HasOne("Test.Models.Knjiga", "Knjiga")
                         .WithMany()

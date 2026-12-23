@@ -19,9 +19,24 @@ public class KnjigarnaContext : IdentityDbContext<IdentityUser>
 
     public DbSet<Zelja> Zelje { get; set; }
 
+    public DbSet<PostavkaVozicka> PostavkeVozicka { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PostavkaVozicka>()
+            .HasKey(x => new { x.UporabnikId, x.KnjigaId });
+
+        modelBuilder.Entity<PostavkaVozicka>()
+            .HasOne<IdentityUser>()
+            .WithMany()
+            .HasForeignKey(x => x.UporabnikId);
+
+        modelBuilder.Entity<PostavkaVozicka>()
+            .HasOne(x => x.Knjiga)
+            .WithMany()
+            .HasForeignKey(x => x.KnjigaId);
 
         modelBuilder.Entity<Zelja>()
             .HasKey(x => new { x.UporabnikId, x.KnjigaId });
