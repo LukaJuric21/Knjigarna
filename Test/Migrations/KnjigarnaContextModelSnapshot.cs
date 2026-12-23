@@ -316,6 +316,59 @@ namespace Test.Migrations
                     b.ToTable("PostavkeVozicka");
                 });
 
+            modelBuilder.Entity("Test.Models.Nakup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DatumNakupa")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UporabnikId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UporabnikId");
+
+                    b.ToTable("Nakupi");
+                });
+
+            modelBuilder.Entity("Test.Models.PostavkaNakupa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Avtor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Cena")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("KnjigaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kolicina")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("NakupId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Naslov")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NakupId");
+
+                    b.ToTable("PostavkeNakupa");
+                });
+
             modelBuilder.Entity("KnjigaZanr", b =>
                 {
                     b.HasOne("Test.Models.Knjiga", null)
@@ -428,6 +481,28 @@ namespace Test.Migrations
                         .IsRequired();
 
                     b.Navigation("Knjiga");
+                });
+            modelBuilder.Entity("Test.Models.Nakup", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Test.Models.PostavkaNakupa", b =>
+                {
+                    b.HasOne("Test.Models.Nakup", null)
+                        .WithMany("Postavke")
+                        .HasForeignKey("NakupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Test.Models.Nakup", b =>
+                {
+                    b.Navigation("Postavke");
                 });
 #pragma warning restore 612, 618
         }
