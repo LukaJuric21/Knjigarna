@@ -24,14 +24,31 @@ public class KnjigeController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> PridobiKnjige(
-        [FromQuery] string? naslov)
+        [FromQuery] string? naslov,
+        [FromQuery] string? razvrsti = null,
+        [FromQuery] string? vrstniRed = null)
     {
+        string polje = (razvrsti ?? "").Trim().ToLowerInvariant();
+        string smer = (vrstniRed ?? "asc").Trim().ToLowerInvariant();
+
+        if (polje != "" && polje != "naslov" && polje != "avtor" &&
+            polje != "cena" && polje != "datum")
+        {
+            return BadRequest("Razvrščanje je mogoče po naslovu, avtorju, ceni ali datumu.");
+        }
+
+        if (smer != "asc" && smer != "desc")
+        {
+            return BadRequest("Vrstni red mora biti asc ali desc.");
+        }
+
         var knjige = await _context.Knjige
             .AsNoTracking()
             .Include(k => k.Zanri)
             .ToListAsync();
 
         var rezultat = _service.IsciPoNaslovu(knjige, naslov);
+        rezultat = _service.RazvrstiKnjige(rezultat, polje, smer == "desc");
 
         return Ok(rezultat.Select(k => new
         {
