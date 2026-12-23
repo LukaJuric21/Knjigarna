@@ -87,6 +87,26 @@ public class KnjigeController : ControllerBase
         return Ok(PrikaziKnjige(podobne));
     }
 
+    [HttpGet("najnovejse")]
+    public async Task<IActionResult> PridobiNajnovejseKnjige(
+        [FromQuery] int stevilo = 10)
+    {
+        if (stevilo < 1 || stevilo > 100)
+        {
+            return BadRequest("Število knjig mora biti med 1 in 100.");
+        }
+
+        var knjige = await _context.Knjige
+            .AsNoTracking()
+            .Include(k => k.Zanri)
+            .OrderByDescending(k => k.DatumDodajanja)
+            .ThenByDescending(k => k.Id)
+            .Take(stevilo)
+            .ToListAsync();
+
+        return Ok(PrikaziKnjige(knjige));
+    }
+
     private static IEnumerable<object> PrikaziKnjige(IEnumerable<Knjiga> knjige)
     {
         return knjige.Select(k => new
