@@ -268,6 +268,21 @@ namespace Test.Migrations
                     b.ToTable("Zanri");
                 });
 
+            modelBuilder.Entity("Test.Models.PriljubljenaKnjiga", b =>
+                {
+                    b.Property<string>("UporabnikId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("KnjigaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UporabnikId", "KnjigaId");
+
+                    b.HasIndex("KnjigaId");
+
+                    b.ToTable("PriljubljeneKnjige");
+                });
+
             modelBuilder.Entity("KnjigaZanr", b =>
                 {
                     b.HasOne("Test.Models.Knjiga", null)
@@ -332,6 +347,22 @@ namespace Test.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+            modelBuilder.Entity("Test.Models.PriljubljenaKnjiga", b =>
+                {
+                    b.HasOne("Test.Models.Knjiga", "Knjiga")
+                        .WithMany()
+                        .HasForeignKey("KnjigaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Knjiga");
                 });
 #pragma warning restore 612, 618
         }
