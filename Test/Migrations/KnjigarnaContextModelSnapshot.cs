@@ -283,6 +283,21 @@ namespace Test.Migrations
                     b.ToTable("PriljubljeneKnjige");
                 });
 
+            modelBuilder.Entity("Test.Models.Zelja", b =>
+                {
+                    b.Property<string>("UporabnikId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("KnjigaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UporabnikId", "KnjigaId");
+
+                    b.HasIndex("KnjigaId");
+
+                    b.ToTable("Zelje");
+                });
+
             modelBuilder.Entity("KnjigaZanr", b =>
                 {
                     b.HasOne("Test.Models.Knjiga", null)
@@ -349,6 +364,22 @@ namespace Test.Migrations
                         .IsRequired();
                 });
             modelBuilder.Entity("Test.Models.PriljubljenaKnjiga", b =>
+                {
+                    b.HasOne("Test.Models.Knjiga", "Knjiga")
+                        .WithMany()
+                        .HasForeignKey("KnjigaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Knjiga");
+                });
+            modelBuilder.Entity("Test.Models.Zelja", b =>
                 {
                     b.HasOne("Test.Models.Knjiga", "Knjiga")
                         .WithMany()
